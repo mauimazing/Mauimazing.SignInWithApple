@@ -17,7 +17,7 @@
 	<PropertyGroup Label="Package">
 		<PackageId>Com.Mauimazing.SignInWithApple</PackageId>
 		<!-- Managed by release-please. Do not edit by hand. -->
-		<VersionPrefix>0.0.0</VersionPrefix> <!-- x-release-please-version -->
+		<VersionPrefix>0.1.0</VersionPrefix> <!-- x-release-please-version -->
 		<Title>Mauimazing.SignInWithApple</Title>
 		<Description>Sign in with Apple for .NET MAUI: the sign-in sheet of the system on iOS and Mac Catalyst through AuthenticationServices, without third-party dependencies. IAppleSignIn API with dependency injection support.</Description>
 		<PackageTags>maui;dotnet-maui;sign-in-with-apple;apple-sign-in;sign-in;apple-id;authentication;social-login;authenticationservices;ios;android;windows;maccatalyst;mauimazing</PackageTags>
