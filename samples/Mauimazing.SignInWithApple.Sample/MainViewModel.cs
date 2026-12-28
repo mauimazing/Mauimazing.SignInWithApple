@@ -1,10 +1,25 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
 namespace Mauimazing.SignInWithApple.Sample;
 
-public sealed class MainViewModel
+public sealed class MainViewModel : INotifyPropertyChanged
 {
+	private static readonly AppleSignInOptions _options = new() { RequestFullName = true, RequestEmail = true };
+
+	private readonly IAppleSignIn _appleSignIn;
+
+	private bool _isSigningIn;
+
+	private AppleSignInResult? _result;
+
+	private string _signInStatus;
+
 	public MainViewModel(IAppleSignIn appleSignIn)
 	{
 		ArgumentNullException.ThrowIfNull(appleSignIn);
+
+		_appleSignIn = appleSignIn;
 
 		var device = DeviceInfo.Current;
 
@@ -21,7 +36,47 @@ public sealed class MainViewModel
 		Model = $"{device.Manufacturer} {device.Model}";
 		Idiom = device.Idiom.ToString();
 		DeviceKind = device.DeviceType == DeviceType.Virtual ? "Emulator or simulator" : "Physical device";
+
+		_signInStatus = IsSupported
+			? "Tap Sign in with Apple to show the sign-in sheet of the system."
+			: "Sign in with Apple isn't available on this platform.";
+
+		SignInCommand = new Command(async () => await SignInAsync(), () => IsSupported && !IsSigningIn);
 	}
+
+	public event PropertyChangedEventHandler? PropertyChanged;
+
+	public Command SignInCommand { get; }
+
+	public bool IsSigningIn
+	{
+		get => _isSigningIn;
+		private set
+		{
+			if (SetProperty(ref _isSigningIn, value))
+			{
+				SignInCommand.ChangeCanExecute();
+			}
+		}
+	}
+
+	public string SignInStatus
+	{
+		get => _signInStatus;
+		private set => SetProperty(ref _signInStatus, value);
+	}
+
+	public bool HasResult => _result is not null;
+
+	public string UserId => _result?.UserId ?? string.Empty;
+
+	public string UserName => _result is null ? string.Empty : FormatName(_result.GivenName, _result.FamilyName);
+
+	public string Email => _result is null ? string.Empty : _result.Email ?? "Not shared";
+
+	public string IdentityToken => _result is null ? string.Empty : Shorten(_result.IdentityToken);
+
+	public string AuthorizationCode => _result is null ? string.Empty : Shorten(_result.AuthorizationCode);
 
 	public bool IsSupported { get; }
 
@@ -45,7 +100,83 @@ public sealed class MainViewModel
 
 	public string DeviceKind { get; }
 
+	private async Task SignInAsync()
+	{
+		IsSigningIn = true;
+		SignInStatus = "Waiting for Sign in with Apple…";
+
+		try
+		{
+			var result = await _appleSignIn.SignInAsync(_options);
+
+			SetResult(result);
+			SignInStatus = "Signed in. A server has to verify the identity token.";
+		}
+		catch (OperationCanceledException)
+		{
+			SetResult(null);
+			SignInStatus = "The sign-in was canceled.";
+		}
+		catch (AppleSignInException exception)
+		{
+			SetResult(null);
+			SignInStatus = $"Sign-in failed with {nameof(AppleSignInError)}.{exception.Error}: {exception.Message}";
+		}
+		catch (Exception exception)
+		{
+			SetResult(null);
+			SignInStatus = $"Sign-in failed: {exception.Message}";
+		}
+		finally
+		{
+			IsSigningIn = false;
+		}
+	}
+
+	private void SetResult(AppleSignInResult? result)
+	{
+		_result = result;
+
+		OnPropertyChanged(nameof(HasResult));
+		OnPropertyChanged(nameof(UserId));
+		OnPropertyChanged(nameof(UserName));
+		OnPropertyChanged(nameof(Email));
+		OnPropertyChanged(nameof(IdentityToken));
+		OnPropertyChanged(nameof(AuthorizationCode));
+	}
+
+	private bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+	{
+		if (EqualityComparer<T>.Default.Equals(field, value))
+		{
+			return false;
+		}
+
+		field = value;
+		OnPropertyChanged(propertyName);
+
+		return true;
+	}
+
+	private void OnPropertyChanged(string? propertyName) =>
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
 	private static string FormatBool(bool value) => value ? "true" : "false";
+
+	private static string FormatName(string? givenName, string? familyName)
+	{
+		var name = $"{givenName} {familyName}".Trim();
+
+		return name.Length == 0 ? "Not shared" : name;
+	}
+
+	private static string Shorten(string? token) =>
+		token switch
+		{
+			null => "None",
+			{ Length: > 24 } => $"{token[..24]}…",
+			_ => token,
+		};
 
 	private static string GetStatusDetail(bool isSupported, DevicePlatform platform)
 	{

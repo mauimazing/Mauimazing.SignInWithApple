@@ -28,6 +28,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Using Include="Microsoft.Maui.ApplicationModel" />
 		<Using Include="Microsoft.Maui.Hosting" />
 	</ItemGroup>
 

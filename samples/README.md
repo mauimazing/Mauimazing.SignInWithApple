@@ -5,6 +5,7 @@ A small .NET MAUI app for Android, iOS, Mac Catalyst and Windows that shows how 
 ## What it shows
 
 - **Availability:** whether Sign in with Apple is available on the device (`IAppleSignIn.IsSupported`), with a reason, for example "Sign in with Apple is part of iOS, so every iPhone and iPad has the system sign-in sheet".
+- **Sign in with Apple:** a button that shows the sign-in sheet of the system with `IAppleSignIn.SignInAsync` and asks for the name and the email address. The app then shows the user identifier, the name and email address that the user shared, and the start of the tokens, or the reason the sign-in failed.
 - **API:** the calls the app makes and what they return on this device: the injected `IAppleSignIn`, the static `AppleSignIn.Default`, and a check that both return the same instance.
 - **Device:** platform, OS version, model, idiom and whether it runs on a physical device or an emulator/simulator.
 
@@ -13,7 +14,7 @@ The interesting code is in two files:
 | File | What it does |
 | ---- | ------------ |
 | [`MauiProgram.cs`](Mauimazing.SignInWithApple.Sample/MauiProgram.cs) | Registers the plugin with `UseMauimazingSignInWithApple()` |
-| [`MainViewModel.cs`](Mauimazing.SignInWithApple.Sample/MainViewModel.cs) | Gets `IAppleSignIn` injected and reads `IsSupported` |
+| [`MainViewModel.cs`](Mauimazing.SignInWithApple.Sample/MainViewModel.cs) | Gets `IAppleSignIn` injected, reads `IsSupported` and calls `SignInAsync` |
 
 ## Requirements
 
@@ -21,6 +22,14 @@ The interesting code is in two files:
 - **Android:** the Android SDK, plus an emulator or a phone with USB debugging enabled
 - **iOS and Mac Catalyst:** a Mac with the Xcode version your MAUI workload requires
 - **Windows:** Windows 10 version 1809 or later
+
+### Sign in with Apple
+
+Sign in with Apple needs an entitlement, and what you need for it depends on where the app runs:
+
+- **iOS Simulator:** needs no certificate and no Apple Developer account. The sample has the entitlement in [`Platforms/iOS/Entitlements.plist`](Mauimazing.SignInWithApple.Sample/Platforms/iOS/Entitlements.plist) and signs simulator builds ad hoc. The simulator has to be signed in to an Apple Account in its Settings app, or the system asks you to sign in there.
+- **iPhone or iPad:** needs a provisioning profile with the Sign in with Apple capability. Change `ApplicationId` in the project file to an App ID of your own that has the capability.
+- **Mac:** the sample has no entitlement on Mac Catalyst, because macOS doesn't start an app that has it without a matching provisioning profile. The button then shows the error that Apple reports. To sign in, add the entitlement to [`Platforms/MacCatalyst/Entitlements.plist`](Mauimazing.SignInWithApple.Sample/Platforms/MacCatalyst/Entitlements.plist) as the [main README](../README.md#installation) shows, and sign the app with a profile that has the capability.
 
 ## Run it
 

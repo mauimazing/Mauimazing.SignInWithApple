@@ -4,13 +4,15 @@
 [![CI](https://github.com/mauimazing/Mauimazing.SignInWithApple/actions/workflows/ci.yml/badge.svg)](https://github.com/mauimazing/Mauimazing.SignInWithApple/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/mauimazing/Mauimazing.SignInWithApple/blob/main/LICENSE)
 
-Sign in with Apple for .NET MAUI. `IAppleSignIn` tells you where Sign in with Apple is available, from one API for Android, iOS, Mac Catalyst and Windows.
+Sign in with Apple for .NET MAUI. `IAppleSignIn` shows the sign-in sheet of the system on iOS and Mac Catalyst, through Apple's AuthenticationServices framework.
 Learn more at [mauimazing.com/docs/plugins/sign-in-with-apple](https://mauimazing.com/docs/plugins/sign-in-with-apple).
 
 [![Plugins for .NET MAUI. One API for Android, iOS, Mac Catalyst and Windows. Get started.](https://raw.githubusercontent.com/mauimazing/Mauimazing.SignInWithApple/main/assets/readme-banner-lagoon.svg)](https://mauimazing.com/)
 
 ## Features
 
+- **Sign in with Apple on iOS and Mac Catalyst.** `SignInAsync` shows the sign-in sheet of the system and returns the user identifier, the identity token and the authorization code for your server.
+- **Name and email address.** `AppleSignInOptions` asks the user to share them with your app.
 - **Availability detection.** `IsSupported` tells you whether Sign in with Apple is available on the device, so you only show a sign-in button that works.
 - **One API for every platform.** Shared code uses `IAppleSignIn` and needs no `#if` blocks.
 - **Dependency injection or static access.** Register with `UseMauimazingSignInWithApple()` and inject `IAppleSignIn`, or use `AppleSignIn.Default`.
@@ -25,15 +27,18 @@ Learn more at [mauimazing.com/docs/plugins/sign-in-with-apple](https://mauimazin
 | ------ | --------- | ---------------------- | ------------ | ------------ | -------------------- |
 | 0.x    | 10        | 5.0 (API 21) and later | 15 and later | 15 and later | 10.0.17763 and later |
 
-Sign in with Apple is part of iOS and macOS, so `IAppleSignIn.IsSupported` is `true` on iOS and Mac Catalyst. On Android and Windows the package builds, and `IsSupported` is `false`.
+Sign in with Apple works on iOS and Mac Catalyst. On Android and Windows the package builds, and `IAppleSignIn.IsSupported` is `false`.
+
+For Sign in with Google on Android, see [Mauimazing.SignInWithGoogle](https://github.com/mauimazing/Mauimazing.SignInWithGoogle). An app can use both plugins.
 
 ## Demo
 
-The [`samples`](https://github.com/mauimazing/Mauimazing.SignInWithApple/tree/main/samples) folder has a .NET MAUI app for Android, iOS, Mac Catalyst and Windows that shows what the plugin detects on your device. The [sample README](https://github.com/mauimazing/Mauimazing.SignInWithApple/blob/main/samples/README.md) explains how to run it on each platform.
+The [`samples`](https://github.com/mauimazing/Mauimazing.SignInWithApple/tree/main/samples) folder has a .NET MAUI app for Android, iOS, Mac Catalyst and Windows that signs in with Apple and shows what the plugin detects on your device. The [sample README](https://github.com/mauimazing/Mauimazing.SignInWithApple/blob/main/samples/README.md) explains the entitlement that the sample needs before it can sign in.
 
 ## Guides
 
-- [Installation](https://mauimazing.com/docs/plugins/sign-in-with-apple/installation), the package and the registration
+- [Installation](https://mauimazing.com/docs/plugins/sign-in-with-apple/installation), the package, the registration and the entitlement
+- [Sign a user in](https://mauimazing.com/docs/plugins/sign-in-with-apple/sign-a-user-in), the result and how your server verifies the identity token
 
 ## Installation
 
@@ -51,17 +56,50 @@ builder
     .UseMauimazingSignInWithApple();
 ```
 
+Your app needs the Sign in with Apple capability on its App ID and this entitlement in `Platforms/iOS/Entitlements.plist` and `Platforms/MacCatalyst/Entitlements.plist`:
+
+```xml
+<key>com.apple.developer.applesignin</key>
+<array>
+    <string>Default</string>
+</array>
+```
+
 ## Usage
 
-### Check for support
+### Sign in with Apple
 
-Inject `IAppleSignIn` and read `IsSupported` before you show a sign-in button:
+Inject `IAppleSignIn` and show the sign-in sheet of the system. Send the identity token to your server, which verifies it and only then trusts the user identifier:
 
 ```csharp
-public class LoginViewModel(IAppleSignIn appleSignIn)
+public class LoginViewModel(IAppleSignIn appleSignIn, IMyServer server)
 {
     public bool ShowAppleButton => appleSignIn.IsSupported;
+
+    public async Task SignInWithAppleAsync()
+    {
+        try
+        {
+            AppleSignInResult result = await appleSignIn.SignInAsync();
+
+            await server.SignInWithAppleAsync(result.IdentityToken);
+        }
+        catch (OperationCanceledException)
+        {
+            // The user closed the sheet without signing in.
+        }
+    }
 }
+```
+
+### Ask for the name and the email address
+
+Apple shares them only when you ask, and only the first time a user signs in to your app, so store them when you get them:
+
+```csharp
+var options = new AppleSignInOptions { RequestFullName = true, RequestEmail = true };
+
+AppleSignInResult result = await appleSignIn.SignInAsync(options);
 ```
 
 ### Use it without dependency injection
@@ -69,12 +107,12 @@ public class LoginViewModel(IAppleSignIn appleSignIn)
 `AppleSignIn.Default` is the same instance that dependency injection resolves:
 
 ```csharp
-var isSupported = AppleSignIn.Default.IsSupported;
+AppleSignInResult result = await AppleSignIn.Default.SignInAsync();
 ```
 
 ## Documentation
 
-See [mauimazing.com/docs/plugins/sign-in-with-apple](https://mauimazing.com/docs/plugins/sign-in-with-apple) for the members and types, and for the value of `IsSupported` on each platform.
+See [mauimazing.com/docs/plugins/sign-in-with-apple](https://mauimazing.com/docs/plugins/sign-in-with-apple) for the methods, the result and error types, the setup and the checks that your server makes.
 
 ## Development
 

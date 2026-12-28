@@ -20,6 +20,12 @@
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
 
+		<!--
+			The iOS app has the Sign in with Apple entitlement, and a build with entitlements has to be signed.
+			An ad-hoc signature is enough for the iOS Simulator, so simulator builds need no certificate.
+		-->
+		<CodesignKey Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And ('$(RuntimeIdentifier)' == '' Or $(RuntimeIdentifier.StartsWith('iossimulator')))">-</CodesignKey>
+
 		<!-- Run the Windows app unpackaged, so it starts without an MSIX package or a signing certificate. -->
 		<WindowsPackageType>None</WindowsPackageType>
 
